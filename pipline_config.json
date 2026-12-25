@@ -1,0 +1,324 @@
+{
+  "project": "workforce_360",
+  "s3_bucket": "workforce360-datalake-prod",
+  "aws_region": "ap-south-1",
+  "paths": {
+    "staging_prefix": "staging",
+    "bronze_prefix": "bronze",
+    "silver_prefix": "silver",
+    "gold_prefix": "gold",
+    "quarantine_prefix": "quarantine",
+    "watermark_prefix": "metadata/watermarks",
+    "redshift_temp_dir": "temp/redshift_glue"
+  },
+  "secrets": {
+    "redshift_secret_name": "workforce360/prod/redshift"
+  },
+  "notifications": {
+    "ses_enabled": true,
+    "sender_email": "etl-alerts@company.com",
+    "recipient_emails": [
+      "data-eng-team@company.com"
+    ]
+  },
+  "standardization": {
+    "department_map": {
+      "hr": "Human Resources",
+      "human resource": "Human Resources",
+      "human resources": "Human Resources",
+      "it": "Information Technology",
+      "info tech": "Information Technology",
+      "information tech": "Information Technology",
+      "fin": "Finance",
+      "finance & accounts": "Finance",
+      "acct": "Finance",
+      "eng": "Engineering",
+      "engg": "Engineering",
+      "ops": "Operations",
+      "mkt": "Marketing",
+      "sales & mkt": "Sales"
+    }
+  },
+  "datasets": {
+    "hrms_employees": {
+      "source_system": "hrms_sqlserver",
+      "source_format": "csv",
+      "source_options": {
+        "header": "true",
+        "inferSchema": "false"
+      },
+      "primary_keys": [
+        "empid"
+      ],
+      "watermark_column": "updated_at",
+      "order_by_column": "updated_at",
+      "partition_columns": [
+        "_ingestion_date"
+      ],
+      "clean_text_columns": [
+        "emp_name",
+        "department",
+        "designation",
+        "location"
+      ],
+      "department_columns": [
+        "department"
+      ],
+      "schema": {
+        "empid": "string",
+        "emp_name": "string",
+        "email": "string",
+        "department": "string",
+        "designation": "string",
+        "location": "string",
+        "hire_date": "date",
+        "status": "string",
+        "updated_at": "timestamp"
+      },
+      "dq_rules": {
+        "not_null": [
+          "empid",
+          "emp_name",
+          "department"
+        ],
+        "defaults": {
+          "location": "Unknown",
+          "status": "Active"
+        }
+      },
+      "redshift_table": "dwh.dim_employee"
+    },
+    "payroll": {
+      "source_system": "payroll_csv",
+      "source_format": "csv",
+      "source_options": {
+        "header": "true",
+        "inferSchema": "false"
+      },
+      "primary_keys": [
+        "payroll_id"
+      ],
+      "watermark_column": "pay_date",
+      "order_by_column": "pay_date",
+      "partition_columns": [
+        "pay_year_month"
+      ],
+      "clean_text_columns": [
+        "department",
+        "pay_currency"
+      ],
+      "department_columns": [
+        "department"
+      ],
+      "schema": {
+        "payroll_id": "string",
+        "empid": "string",
+        "department": "string",
+        "base_salary": "double",
+        "bonus": "double",
+        "deductions": "double",
+        "net_salary": "double",
+        "pay_currency": "string",
+        "pay_date": "date",
+        "pay_year_month": "string"
+      },
+      "dq_rules": {
+        "not_null": [
+          "payroll_id",
+          "empid",
+          "pay_date",
+          "base_salary"
+        ],
+        "non_negative": [
+          "base_salary",
+          "bonus",
+          "deductions",
+          "net_salary"
+        ],
+        "defaults": {
+          "bonus": 0,
+          "deductions": 0,
+          "pay_currency": "INR"
+        }
+      },
+      "redshift_table": "dwh.fact_payroll"
+    },
+    "attendance": {
+      "source_system": "biometric_csv",
+      "source_format": "csv",
+      "source_options": {
+        "header": "true",
+        "inferSchema": "false"
+      },
+      "primary_keys": [
+        "empid",
+        "attendance_date"
+      ],
+      "watermark_column": "attendance_date",
+      "order_by_column": "check_out_ts",
+      "partition_columns": [
+        "attendance_date"
+      ],
+      "clean_text_columns": [
+        "attendance_status",
+        "shift"
+      ],
+      "department_columns": [],
+      "schema": {
+        "empid": "string",
+        "attendance_date": "date",
+        "check_in_ts": "timestamp",
+        "check_out_ts": "timestamp",
+        "hours_worked": "double",
+        "attendance_status": "string",
+        "shift": "string"
+      },
+      "dq_rules": {
+        "not_null": [
+          "empid",
+          "attendance_date"
+        ],
+        "non_negative": [
+          "hours_worked"
+        ],
+        "defaults": {
+          "hours_worked": 0,
+          "attendance_status": "Unknown"
+        }
+      },
+      "redshift_table": "dwh.fact_attendance"
+    },
+    "recruitment": {
+      "source_system": "recruitment_sqlserver",
+      "source_format": "csv",
+      "source_options": {
+        "header": "true",
+        "inferSchema": "false"
+      },
+      "primary_keys": [
+        "candidate_id",
+        "job_id"
+      ],
+      "watermark_column": "updated_at",
+      "order_by_column": "updated_at",
+      "partition_columns": [
+        "_ingestion_date"
+      ],
+      "clean_text_columns": [
+        "candidate_name",
+        "department",
+        "stage",
+        "source_channel"
+      ],
+      "department_columns": [
+        "department"
+      ],
+      "schema": {
+        "candidate_id": "string",
+        "job_id": "string",
+        "candidate_name": "string",
+        "department": "string",
+        "stage": "string",
+        "source_channel": "string",
+        "applied_date": "date",
+        "hired_flag": "int",
+        "updated_at": "timestamp"
+      },
+      "dq_rules": {
+        "not_null": [
+          "candidate_id",
+          "job_id",
+          "department"
+        ],
+        "defaults": {
+          "hired_flag": 0,
+          "stage": "Applied"
+        }
+      },
+      "redshift_table": "dwh.fact_recruitment"
+    },
+    "performance": {
+      "source_system": "performance_mgmt",
+      "source_format": "csv",
+      "source_options": {
+        "header": "true",
+        "inferSchema": "false"
+      },
+      "primary_keys": [
+        "empid",
+        "review_cycle"
+      ],
+      "watermark_column": "review_date",
+      "order_by_column": "review_date",
+      "partition_columns": [
+        "review_cycle"
+      ],
+      "clean_text_columns": [
+        "department",
+        "reviewer_comments",
+        "rating_band"
+      ],
+      "department_columns": [
+        "department"
+      ],
+      "schema": {
+        "empid": "string",
+        "review_cycle": "string",
+        "department": "string",
+        "rating_score": "double",
+        "rating_band": "string",
+        "review_date": "date",
+        "reviewer_comments": "string"
+      },
+      "dq_rules": {
+        "not_null": [
+          "empid",
+          "review_cycle",
+          "rating_score"
+        ],
+        "non_negative": [
+          "rating_score"
+        ],
+        "defaults": {
+          "rating_band": "Unrated"
+        }
+      },
+      "redshift_table": "dwh.fact_performance"
+    }
+  },
+  "gold_models": {
+    "dim_employee": {
+      "type": "dimension",
+      "primary_keys": [
+        "empid"
+      ],
+      "redshift_table": "dwh.dim_employee"
+    },
+    "fact_employee_payroll_gold": {
+      "type": "join_summary",
+      "primary_keys": [
+        "empid",
+        "department",
+        "pay_year_month"
+      ],
+      "redshift_table": "dwh.fact_dept_salary_summary"
+    },
+    "fact_attendance_summary_gold": {
+      "type": "aggregate",
+      "primary_keys": [
+        "empid",
+        "attendance_month"
+      ],
+      "redshift_table": "dwh.fact_attendance_summary"
+    },
+    "fact_recruitment_metrics_gold": {
+      "type": "aggregate",
+      "primary_keys": [
+        "department",
+        "source_channel",
+        "applied_month"
+      ],
+      "redshift_table": "dwh.fact_recruitment_metrics"
+    }
+  }
+}
